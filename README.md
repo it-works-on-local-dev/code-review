@@ -1,6 +1,6 @@
 # code-review
 
-A reusable GitHub Actions workflow, [`.github/workflows/code-review.yml`](.github/workflows/code-review.yml), that has Anthropic Claude or OpenAI Codex review your repository's pull requests. It runs your repository's own checks, reads the diff, posts each finding as an inline comment and a summary comment, and does it all as your own GitHub App. You call it from a short workflow file, a stub, in your repository.
+A reusable GitHub Actions workflow, [`.github/workflows/code-review.yml`](.github/workflows/code-review.yml), that has Anthropic Claude, OpenAI Codex or Google Antigravity review your repository's pull requests. It runs your repository's own checks, reads the diff, posts each finding as an inline comment and a summary comment, and does it all as your own GitHub App. You call it from a short workflow file, a stub, in your repository.
 
 - [What the workflow does](#what-the-workflow-does)
 - [How it keeps secrets away from PR code](#how-it-keeps-secrets-away-from-pr-code)
@@ -12,6 +12,13 @@ A reusable GitHub Actions workflow, [`.github/workflows/code-review.yml`](.githu
   - [What Codex can and can't do in a review](#what-codex-can-and-cant-do-in-a-review)
   - [Runners for Codex](#runners-for-codex)
   - [What hasn't been tested](#what-hasnt-been-tested)
+- [Reviewing with Antigravity](#reviewing-with-antigravity)
+  - [Antigravity models and efforts](#antigravity-models-and-efforts)
+  - [Antigravity credentials](#antigravity-credentials)
+  - [What Google permits](#what-google-permits)
+  - [What Antigravity can and can't do in a review](#what-antigravity-can-and-cant-do-in-a-review)
+  - [Runners for Antigravity](#runners-for-antigravity)
+  - [What hasn't been tested with Antigravity](#what-hasnt-been-tested-with-antigravity)
 - [Set it up](#set-it-up)
   - [Create the GitHub App](#create-the-github-app)
   - [Add the stub](#add-the-stub)
@@ -32,7 +39,7 @@ The workflow is triggered only by `workflow_call`, so it does nothing until a st
 **When it reviews.**
 
 - **By itself.** When a pull request opens, or each time it's marked ready for review, it reviews the PR if the PR is not a draft, its branch is in the same repository, and it was not opened by a bot. Such a review replaces a review still running for the PR.
-- **On request.** It reviews when someone with write or admin access on the repository comments on the PR with a line starting `/review`. A request reaches any PR whose branch is in the repository, including the ones the automatic review skips: drafts, PRs opened by Dependabot or another bot, PRs into a branch other than the one your stub names, and closed or merged PRs. It's the usual way to get a Dependabot PR reviewed. The workflow accepts a comment from the repository's owner, a member of the organisation that owns it, or a collaborator on it (a comment whose `author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`), then checks the commenter's repository permission itself. An owner, member or collaborator without write or admin access gets a reply starting `Review request failed:` from the workflow's first job, and nothing else runs. A `/review` from anyone else is ignored, with no reply. The line is `/review [claude|codex] [model] [effort] [sub|api]`: an engine, a model, an effort and a credential, each optional and in any order. `/review`, `/review sonnet`, `/review high`, `/review opus max`, `/review max opus`, and `/review api opus` all work. The Codex forms are `/review codex` and `/review gpt-6.1-sol ultra` (see [Reviewing with Codex](#reviewing-with-codex)). If it cannot parse the request it replies with a comment starting `Review request failed:` and does not review.
+- **On request.** It reviews when someone with write or admin access on the repository comments on the PR with a line starting `/review`. A request reaches any PR whose branch is in the repository, including the ones the automatic review skips: drafts, PRs opened by Dependabot or another bot, PRs into a branch other than the one your stub names, and closed or merged PRs. It's the usual way to get a Dependabot PR reviewed. The workflow accepts a comment from the repository's owner, a member of the organisation that owns it, or a collaborator on it (a comment whose `author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`), then checks the commenter's repository permission itself. An owner, member or collaborator without write or admin access gets a reply starting `Review request failed:` from the workflow's first job, and nothing else runs. A `/review` from anyone else is ignored, with no reply. The line is `/review [claude|codex|antigravity] [model] [effort] [sub|api]`: an engine, a model, an effort and a credential, each optional and in any order. `/review`, `/review sonnet`, `/review high`, `/review opus max`, `/review max opus`, and `/review api opus` all work. The Codex forms are `/review codex` and `/review gpt-6.1-sol ultra` (see [Reviewing with Codex](#reviewing-with-codex)), and the Antigravity ones `/review antigravity`, `/review gemini-4-neon high` and `/review gemini-4-neon-high` (see [Reviewing with Antigravity](#reviewing-with-antigravity)). If it cannot parse the request it replies with a comment starting `Review request failed:` and does not review.
 - **Not with a mention.** Only a `/review` line requests a review. If you set `review-app-slug`, a comment that mentions `@<slug>` from any owner, organisation member or collaborator, with or without write access, also reaches the workflow, so a thank-you to the bot gets a 🎉 reaction. A comment with a `/review` line is reviewed whether or not it also mentions or thanks the bot, so a thank-you with a `/review` line gets both. Without `review-app-slug`, nothing gets the 🎉.
 - **Never for forks.** A pull request whose branch lives in a fork is never reviewed, automatically or on request.
 
@@ -59,20 +66,20 @@ The workflow is triggered only by `workflow_call`, so it does nothing until a st
    Reviewed head: <sha>
    ```
 
-   A review with no findings has the heading `### No issues found! 🚀` instead. A Codex review's footer reads `Reviewed by Codex with ...`.
+   A review with no findings has the heading `### No issues found! 🚀` instead. A Codex review's footer reads `Reviewed by Codex with ...`, and an Antigravity review's `Reviewed by Antigravity with ...`.
 
-**When a review fails.** An automatic review that fails leaves a red `Code Review / Reviewer / Claude` or `Code Review / Reviewer / Codex` check (named after the engine), with no comment (unless its summary is withheld, below), and one that fails before the review starts, such as a missing credential, leaves a red `Code Review / Reviewer / request` check, with the review check skipped, so a successful re-run leaves nothing stale behind. A requested review that fails, times out or is cancelled gets a reply starting `Review didn't finish`. When a Claude review's own run ended in an error, such as `Credit balance is too low` or a usage limit, which a retry won't fix, the run shows that error as a `Claude review failed` annotation and in its summary, and the reply quotes it: `Claude stopped with an error: <error>`. The error is cut to one line of at most 200 characters, with any long token-like word redacted. A Codex review's reply doesn't quote Codex's error, because the Codex action reports none; it says `Codex's run failed; its error is in the run log`, and on a review that ran on `sub` it adds a hint to run `codex login` and reset `CODEX_AUTH_JSON` (see [What OpenAI permits](#what-openai-permits)). Without one, the reply says the review may have hit the 60-minute limit or been replaced by a newer one. When the review summary or any inline comment body contains a credential-shaped string, nothing from the review is posted, the review log isn't uploaded, and the workflow posts one notice starting `Review output withheld:` with a link to the run; a requested review gets that instead of `Review didn't finish`, and an automatic one gets it along with the red check named after the engine (`Code Review / Reviewer / Claude` or `Code Review / Reviewer / Codex`), and the notice stays on the PR after a successful re-run.
+**When a review fails.** An automatic review that fails leaves a red `Code Review / Reviewer / Claude`, `Code Review / Reviewer / Codex` or `Code Review / Reviewer / Antigravity` check (named after the engine), with no comment (unless its summary is withheld, below), and one that fails before the review starts, such as a missing credential, leaves a red `Code Review / Reviewer / request` check, with the review check skipped, so a successful re-run leaves nothing stale behind. A requested review that fails, times out or is cancelled gets a reply starting `Review didn't finish`. When a Claude review's own run ended in an error, such as `Credit balance is too low` or a usage limit, which a retry won't fix, the run shows that error as a `Claude review failed` annotation and in its summary, and the reply quotes it: `Claude stopped with an error: <error>`. The error is cut to one line of at most 200 characters, with any long token-like word redacted. A Codex review's reply doesn't quote Codex's error, because the Codex action reports none; it says `Codex's run failed; its error is in the run log`, and on a review that ran on `sub` it adds a hint to run `codex login` and reset `CODEX_AUTH_JSON` (see [What OpenAI permits](#what-openai-permits)). An Antigravity review's reply quotes agy's own error when agy stopped before the model ran, such as `gemini-4-carbon has no "xhigh" effort (available: low, medium, high)` or `authentication failed or timed out`, cut and redacted the same way, and otherwise says `Antigravity's run failed; its error is in the run log`; on `sub` it adds a hint to sign in again and reset `ANTIGRAVITY_AUTH_JSON`. Without one, the reply says the review may have hit the 60-minute limit or been replaced by a newer one. When the review summary or any inline comment body contains a credential-shaped string, nothing from the review is posted, the review log isn't uploaded, and the workflow posts one notice starting `Review output withheld:` with a link to the run; a requested review gets that instead of `Review didn't finish`, and an automatic one gets it along with the red check named after the engine (such as `Code Review / Reviewer / Claude`), and the notice stays on the PR after a successful re-run.
 
-**The review log.** Each review run uploads its review log, unless the summary is withheld or a credential-shaped string turns up in the log itself (the summary still posts in that case if it is clean), as an artifact named `code-review-pr<PR>-<sha>-attempt<n>`: the PR number, the reviewed head (the sha on the summary's `Reviewed head:` line) and the run attempt. For a Claude review the artifact holds the execution log (every tool call, then a result block listing the permission denials and the total cost); for a Codex review it holds `codex-final-message.json`, Codex's structured final message, instead. Either way it also holds the check output, and the diffs and PR conversation the reviewer read, so a suspected reviewer miss can be investigated. It is kept for 14 days.
+**The review log.** Each review run uploads its review log, unless the summary is withheld or a credential-shaped string turns up in the log itself (the summary still posts in that case if it is clean), as an artifact named `code-review-pr<PR>-<sha>-attempt<n>`: the PR number, the reviewed head (the sha on the summary's `Reviewed head:` line) and the run attempt. For a Claude review the artifact holds the execution log (every tool call, then a result block listing the permission denials and the total cost); for a Codex review it holds `codex-final-message.json`, Codex's structured final message, instead, and for an Antigravity review `antigravity-steps.jsonl`, agy's step log: one line per step, each file it read with whether the read succeeded or was refused, then the result. Either way it also holds the check output, and the diffs and PR conversation the reviewer read, so a suspected reviewer miss can be investigated. It is kept for 14 days.
 
 **Engine, model, effort and credential.** A request may name any of the four, in any order, each optional.
 
-- **Engine.** `claude` or `codex`. With no engine word, a model word implies its engine: `gpt-` models mean Codex, and `opus`, `sonnet`, `haiku`, `fable`, `best` and `claude-` models mean Claude. With neither, the review uses the `default-reviewer` input, `claude` unless you set `codex`. An engine word that contradicts the model, two engine words, or two models fail the request.
-- **Model.** For Claude, an alias (`opus`, `sonnet`, `haiku`, `fable` or `best`) or a full model ID. An alias resolves to the newest model of that name known to the Claude Code inside the pinned [`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action). Dependabot keeps that pin current in this repository, which is how an alias moves on to a newer model without you changing anything. For Codex, a `gpt-` model; see [Codex models and efforts](#codex-models-and-efforts).
-- **Effort.** Claude takes `low`, `medium`, `high`, `xhigh` or `max`. Codex takes those and `ultra`; `ultra` on a Claude review fails the request.
-- **Credential.** `sub` or `api`, resolved per engine: `sub` is `CLAUDE_CODE_OAUTH_TOKEN` or `CODEX_AUTH_JSON`, and `api` is `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`. Your stub must pass that secret. The old words `oauth` and `api-key` fail the request with a hint to `sub` and `api`.
+- **Engine.** `claude`, `codex` or `antigravity`. With no engine word, a model word implies its engine: `gpt-` models mean Codex, `gemini-` models mean Antigravity, and `opus`, `sonnet`, `haiku`, `fable`, `best` and `claude-` models mean Claude. With neither, the review uses the `default-reviewer` input, `claude` unless you set another. An engine word that contradicts the model, two engine words, or two models fail the request.
+- **Model.** For Claude, an alias (`opus`, `sonnet`, `haiku`, `fable` or `best`) or a full model ID. An alias resolves to the newest model of that name known to the Claude Code inside the pinned [`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action). Dependabot keeps that pin current in this repository, which is how an alias moves on to a newer model without you changing anything. For Codex, a `gpt-` model; see [Codex models and efforts](#codex-models-and-efforts). For Antigravity, a `gemini-` model, which may carry its effort on the end; see [Antigravity models and efforts](#antigravity-models-and-efforts).
+- **Effort.** Claude and Antigravity take `low`, `medium`, `high`, `xhigh` or `max`. Codex takes those and `ultra`; `ultra` on a Claude or Antigravity review fails the request.
+- **Credential.** `sub` or `api`, resolved per engine: `sub` is `CLAUDE_CODE_OAUTH_TOKEN`, `CODEX_AUTH_JSON` or `ANTIGRAVITY_AUTH_JSON`, and `api` is `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`. Your stub must pass that secret. The old words `oauth` and `api-key` fail the request with a hint to `sub` and `api`.
 
-Anything a request leaves out uses the engine's own defaults: `default-claude-model`, `default-claude-effort` and `default-claude-credential` for Claude, and the three `default-codex-*` inputs for Codex. Each engine reads only its own. A credential of `auto` takes whichever of the engine's two secrets your stub passes, and the API key when it passes both. To offer the choice, set both and pass both in your stub.
+Anything a request leaves out uses the engine's own defaults: `default-claude-model`, `default-claude-effort` and `default-claude-credential` for Claude, the three `default-codex-*` inputs for Codex, and the three `default-antigravity-*` inputs for Antigravity. Each engine reads only its own. A credential of `auto` takes whichever of the engine's two secrets your stub passes, and the API key when it passes both. To offer the choice, set both and pass both in your stub.
 
 The `default-reviewer` must have a credential in your stub, or the run fails early. A request that names an engine whose credential your stub doesn't pass gets a reply naming that engine's two secrets, and a comment naming a credential your stub doesn't pass is refused the same way. The review is handed only the credential it runs on, so the other is never used, not even by the action's inline-comment classifier, which calls the API with the key whenever it has one.
 
@@ -85,13 +92,14 @@ A pull request's code is whatever its author wrote, so the workflow never runs i
 - **The checks job runs the PR's code with nothing to steal.** Your `checks` steps (install scripts, linters, compilers, tests) run in a job that has no secrets and only a read-only `GITHUB_TOKEN`, which it does not persist into the checkout. It saves the check results as an artifact.
 - **The review job runs no PR code.** It starts on a fresh machine (on a GitHub-hosted runner, or on a self-hosted one only when each job gets a new VM or container that is thrown away after the job and cannot reach its host or the machines other jobs run on; see [Self-hosted example](#self-hosted-example)), downloads only the check results, and moves git's directory out of the checkout, which keeps the app token the action writes into `.git/config` out of the reviewer's reach, since the reviewer can read anything in the checkout. It reads the PR as text and never executes it. Only the jobs that run no PR code (the request, review and report-failure jobs) hold secrets, and the engine's credential reaches only the review job, and only the one the review runs on.
 - **Codex never holds a credential it can print, or a GitHub token.** The Codex process gets no GitHub token, and no Claude secret reaches its step. On `api` the key is held by a local proxy the Codex action starts, so the Codex process never sees it. On `sub` the stored login is written to a directory of its own under the runner's temp directory, its tokens are masked in the log, and the directory is removed when the Codex step is over, finished or not. Codex's commands run in a read-only sandbox with no network, and on `sub` that sandbox also denies them the Codex home, so a PR that steers Codex into printing `auth.json` gets nothing. See [Codex credentials](#codex-credentials) and [What Codex can and can't do in a review](#what-codex-can-and-cant-do-in-a-review).
-- **Nothing is posted before it's checked.** The summary and every inline comment body are scanned for credential-shaped strings first, for both engines; see [Checking the output before it's posted](#checking-the-output-before-its-posted).
+- **Antigravity runs in a throwaway container.** agy has no read boundary of its own, so the workflow runs it in a Docker container that holds only the checkout, the diffs, the check results and the base branch's review rules, all read-only, plus agy's own home. The runner's environment and files, the GitHub token, the app key and the Docker socket aren't in it. Its permission rules refuse shell commands, file writes, URL fetches and reads of its home (where the `sub` login is) and of `/proc`. See [What Antigravity can and can't do in a review](#what-antigravity-can-and-cant-do-in-a-review).
+- **Nothing is posted before it's checked.** The summary and every inline comment body are scanned for credential-shaped strings first, for every engine; see [Checking the output before it's posted](#checking-the-output-before-its-posted).
 - **Your stub passes secrets by name.** The stub lists each secret the workflow needs, never `secrets: inherit`, so the workflow never sees your other repository or organisation secrets.
 - **It posts as your app.** The review comments, reactions and approvals come from your own GitHub App, `<app slug>[bot]`, not from `claude[bot]`, and the app has only the permissions you gave it.
 
 ## Checking the output before it's posted
 
-For both engines, before anything from a review is posted, the workflow checks the summary and every inline comment body for token-shaped strings (a JWT, or a key with a known prefix such as `sk-`, `sk-ant-`, `sk-proj-`, `ghp_` or `github_pat_`). On a match nothing is posted, no inline comment and no summary, and no artifact is kept. One notice on the PR says the output was withheld and links to the run; its text never includes the matched string. See [When a review fails](#what-the-workflow-does) for what that does to the red check and the reply. The review log is checked the same way, but a match there only stops the upload and leaves a clean summary alone.
+For every engine, before anything from a review is posted, the workflow checks the summary and every inline comment body for token-shaped strings (a JWT, a key with a known prefix such as `sk-`, `sk-ant-`, `sk-proj-`, `ghp_` or `github_pat_`, or one of Google's: an `AIza` API key, a `ya29.` access token or a `1//` refresh token). On a match nothing is posted, no inline comment and no summary, and no artifact is kept. One notice on the PR says the output was withheld and links to the run; its text never includes the matched string. See [When a review fails](#what-the-workflow-does) for what that does to the red check and the reply. The review log is checked the same way, but a match there only stops the upload and leaves a clean summary alone.
 
 ## Reviewing with Codex
 
@@ -159,6 +167,75 @@ As OpenAI documents it:
 
 At the time of writing, the `api` route has had no real run yet, while the `sub` route has. The first review with `OPENAI_API_KEY` may turn something up.
 
+## Reviewing with Antigravity
+
+**Experimental.** The Antigravity engine runs Google's Antigravity CLI, `agy`, headless. To you it reviews the way the other engines do: it runs after your checks, reads the diff, and the workflow posts its findings as inline comments and a summary, as your app. Ask for it with `/review antigravity`, a `gemini-` model, or `default-reviewer: antigravity`; the request grammar, the `default-antigravity-*` inputs and the secrets are documented under [What the workflow does](#what-the-workflow-does), [Inputs](#inputs) and [Secrets](#secrets).
+
+### Antigravity models and efforts
+
+The workflow accepts any `gemini-` model; `agy models` lists the ones your account has. The default is `gemini-4-neon` at `xhigh`. Antigravity also offers Claude models, which this engine doesn't: a `claude-` word always means the Claude engine.
+
+`agy models` lists each model with an effort on the end, such as `gemini-4-neon-high`. The workflow reads such a name as the model and that effort, so `/review gemini-4-neon-high` runs `gemini-4-neon` at `high`, and a name copied from `agy models` just works, in a request or in `default-antigravity-model`. A request that also names a different effort, such as `/review gemini-4-neon-high xhigh`, fails as taking two efforts.
+
+The efforts are `low`, `medium`, `high`, `xhigh` and `max`, but each model has only some of them: at the time of writing, Neon goes up to `xhigh` and Carbon to `high`. The workflow keeps no table of them. A review at an effort its model lacks fails, and the reply quotes agy's own message saying which efforts the model has.
+
+agy is pinned by version, downloaded from Google for the runner's architecture and checked against a pinned SHA-512, and the container image it runs in, a stock `ubuntu:24.04`, is pinned by digest. A pinned agy ages: a stale one is the likeliest way for the stored login to break, so bump it when Google releases a new one.
+
+### Antigravity credentials
+
+Pass one or both of the Antigravity engine's two secrets; with both, `/review antigravity sub` or `/review antigravity api` chooses.
+
+- **`GEMINI_API_KEY` (`api`)** is the route Google documents for automation. Store a Gemini API key with `gh secret set GEMINI_API_KEY`. It reaches only agy's container, and only for an `api` review.
+- **`ANTIGRAVITY_AUTH_JSON` (`sub`)** is a stored Google sign-in, for a Google subscription, in a private repository only (see [What Google permits](#what-google-permits)). On a Mac, agy keeps a sign-in in the Keychain, and on Linux with no keyring in two files, so sign in inside a Linux container to get the files. In a Docker volume:
+
+  ```sh
+  docker volume create agy-login
+  docker run -it --rm -v agy-login:/root ubuntu:24.04 bash -c \
+    'apt-get update && apt-get install -y curl ca-certificates && curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr/local/bin && agy'
+  ```
+
+  Follow agy's sign-in prompt, then quit agy. Copy the two files out and store them as one compact JSON object, then delete the copies:
+
+  ```sh
+  dir=$(mktemp -d)
+  docker run --rm -v agy-login:/root:ro -v "$dir:/out" -e OWNER="$(id -u):$(id -g)" ubuntu:24.04 sh -c \
+    'cp /root/.gemini/antigravity-cli/antigravity-oauth-token /root/.config/antigravity/credential-user-scope /out/ && chown "$OWNER" /out/*'
+  jq -cn --rawfile oauth_token "$dir/antigravity-oauth-token" --rawfile user_scope "$dir/credential-user-scope" \
+    '{oauth_token: $oauth_token, user_scope: $user_scope}' | gh secret set ANTIGRAVITY_AUTH_JSON
+  rm -rf "$dir"
+  ```
+
+  Keep the volume to sign in again later, or remove it with `docker volume rm agy-login`.
+
+For a `sub` review the workflow writes the two files into agy's home under the runner's temp directory for that run only, masks the tokens in the log, and removes the home afterwards, whether the review finished or not. agy may refresh the login while it runs, but nothing writes it back to the secret. When the stored login stops working, a `Review didn't finish` reply for a `sub` review says to sign in again and reset `ANTIGRAVITY_AUTH_JSON`.
+
+### What Google permits
+
+- **Google documents the API key for CI.** The documented automation routes are a Gemini API key and Vertex AI; this workflow supports the first.
+- **The stored login relies on undocumented files.** The two files are how agy stores a sign-in on Linux today, not an interface Google offers, so any agy release may change them and break `sub` reviews.
+- **Your own login, in a private repository, never shared.** Antigravity's terms permit the unmodified CLI in headless mode, and prohibit using its OAuth tokens outside the official runtime and sharing one person's entitlement. The workflow runs Google's own `agy` binary, unmodified, with the login. Use `ANTIGRAVITY_AUTH_JSON` only in a private repository, with your own sign-in, and never let it serve other people's reviews.
+- **The worst stated penalty is losing Antigravity access.** The terms name suspension of Antigravity access, not of your Google account. Whether a personal subscription login in your own CI is within the terms hasn't been confirmed by Google: an answer on Google's developer forum says it is, but it isn't confirmed as Google staff.
+
+### What Antigravity can and can't do in a review
+
+- **It reads files, one at a time, inside a container.** agy has no read boundary of its own: in its headless mode it reads any file its process can, unless a deny rule names it. So it runs in a throwaway Docker container that holds only the checkout, the diffs, the base branch's review rules and the check results, read-only, and agy's own home. The runner's environment and files, the GitHub token, the app key and the Docker socket don't exist for it. It runs as the runner's user with every capability dropped and a read-only root filesystem.
+- **Its tools are refused everything but reading.** Its permission rules refuse shell commands, file writes, URL fetches and MCP tools, and refuse reads of its home (where the login is) and of `/proc` (its environment). It has no directory listing or search either, so the workflow tells it how many diff files there are, and it finds surrounding code by the paths the diff and imports name. It may miss a call site it would have searched for, and says so in its note. A read it needed that was refused makes the review partial, by its own account: the review log lists every read and whether it was refused.
+- **It loads no instructions from the PR.** Its working directory is an empty one, never the checkout, so a PR's `AGENTS.md`, `GEMINI.md` and `.agents/hooks.json` neither steer it nor run. The base branch's review rules are the only rules it reads.
+- **It can search the web.** agy has a web-search tool that no permission rule covers. A search sends only a query to Google, who already have the prompt; the prompt tells it not to search.
+- **The workflow posts its findings**, as for the other engines.
+
+### Runners for Antigravity
+
+- **It needs Docker.** An Antigravity review runs agy with `docker run`, so its review job's runner needs a Docker daemon, as GitHub's Ubuntu runners have; without one the review fails with "An Antigravity review needs Docker on the review runner". The daemon must be able to bind-mount the runner's workspace and temp directory, so a daemon that sees a different filesystem, such as a remote one, won't do.
+- **x64 and ARM64.** agy is downloaded for the Docker daemon's architecture, `amd64` or `arm64`.
+- A self-hosted runner still needs the isolation described in [Self-hosted example](#self-hosted-example).
+
+### What hasn't been tested with Antigravity
+
+- **The `api` route** has had no run: it ships untested until a Gemini API key exists.
+- **The stored login's lifetime.** A static copy of a sign-in was still working 17 hours later, and a run that refreshed its copy didn't invalidate the stored original. Longer lifetimes are untested: re-tests at one week (2026-12-14) and one month (2027-01-07) will be recorded here.
+- **Concurrent reviews on one login** look fine from the refresh test, but nothing documents them.
+
 ## Set it up
 
 You need a GitHub App for the review to post as, a stub workflow that calls this workflow, a Node version file in your repository (`.nvmrc` unless you set `node-version-file`, plus a `packageManager` field in `package.json` if you use pnpm), and three values stored in your repository: the app's client ID, its private key, and a credential for the engine you review with.
@@ -184,7 +261,7 @@ You need a GitHub App for the review to post as, a stub workflow that calls this
    gh secret set ANTHROPIC_API_KEY
    ```
 
-   For Codex, set `OPENAI_API_KEY` and/or `CODEX_AUTH_JSON` instead; see [Codex credentials](#codex-credentials) for how to get and store each.
+   For Codex, set `OPENAI_API_KEY` and/or `CODEX_AUTH_JSON` instead; see [Codex credentials](#codex-credentials) for how to get and store each. For Antigravity, set `GEMINI_API_KEY` and/or `ANTIGRAVITY_AUTH_JSON`; see [Antigravity credentials](#antigravity-credentials).
 
 If you want a thank-you to the app to get a 🎉, pass the app's slug as `review-app-slug`. Reviews are requested with `/review` either way.
 
@@ -199,7 +276,7 @@ on:
   pull_request:
     types: [opened, ready_for_review]
     branches: [main]
-  # A comment line starting "/review [claude|codex] [model] [effort] [sub|api]" asks for a review
+  # A comment line starting "/review [claude|codex|antigravity] [model] [effort] [sub|api]" asks for a review
   issue_comment:
     types: [created]
 
@@ -218,6 +295,8 @@ jobs:
       # ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       # For Codex reviews, OPENAI_API_KEY (api) and/or, in a private repository only, CODEX_AUTH_JSON (sub):
       # OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      # For Antigravity reviews, GEMINI_API_KEY (api) and/or, in a private repository only, ANTIGRAVITY_AUTH_JSON (sub):
+      # GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       REVIEW_APP_PRIVATE_KEY: ${{ secrets.REVIEW_APP_PRIVATE_KEY }}
     with:
       review-app-client-id: ${{ vars.REVIEW_APP_CLIENT_ID }}
@@ -228,7 +307,7 @@ jobs:
         run_step check test npm test
 ```
 
-The job's name, `Reviewer`, is why GitHub lists the workflow's checks as `Code Review / Reviewer / request`, `Code Review / Reviewer / checks` and `Code Review / Reviewer / Claude` or `Code Review / Reviewer / Codex`, the last named after the engine that reviews. A name that depends on the engine can't be a required status check, and nothing should require it. Open a pull request to see the first review.
+The job's name, `Reviewer`, is why GitHub lists the workflow's checks as `Code Review / Reviewer / request`, `Code Review / Reviewer / checks` and `Code Review / Reviewer / Claude`, `Code Review / Reviewer / Codex` or `Code Review / Reviewer / Antigravity`, the last named after the engine that reviews. A name that depends on the engine can't be a required status check, and nothing should require it. Open a pull request to see the first review.
 
 The `v2` tag exists once 2.0.0 is released, so a stub at `@v2` can't run before then. Repositories using the earlier workflow stay on `claude-code-review.yml@v1`, which keeps working (see [Versioning](#versioning)).
 
@@ -236,7 +315,7 @@ The `v2` tag exists once 2.0.0 is released, so a stub at `@v2` can't run before 
 
 The stub above runs the checks and review jobs on GitHub-hosted `ubuntu-latest`. To run them on self-hosted runners, add a job to your stub that works out which runner to use and pass its result as `runs-on`. This is how this repository's own organisation does it, with a runner picker in its `it-works-on-local-dev/runners` repository that chooses between its self-hosted runners and GitHub-hosted ones.
 
-Self-hosted runners must give each job a freshly provisioned VM or container that is thrown away after the job and cannot reach its host or the machines other jobs run on. That means no mounted host Docker socket, no privileged mode, and no host namespaces or mounts, which rules out Actions Runner Controller runner pods in dind mode; otherwise, use a new VM for each job, for example from an autoscaler that creates a new VM for each just-in-time runner. Registering runners with `--ephemeral` or just-in-time on reused hardware is not enough. The checks job runs the PR's code, and the review job, sent to the same runners, holds the Claude credential and the app token, so on a reused machine, or from a container that can reach its host, code started by the checks job could outlive it and reach the review job's tokens.
+Self-hosted runners must give each job a freshly provisioned VM or container that is thrown away after the job and cannot reach its host or the machines other jobs run on. That means no mounted host Docker socket, no privileged mode, and no host namespaces or mounts, which rules out Actions Runner Controller runner pods in dind mode; otherwise, use a new VM for each job, for example from an autoscaler that creates a new VM for each just-in-time runner. Registering runners with `--ephemeral` or just-in-time on reused hardware is not enough. The checks job runs the PR's code, and the review job, sent to the same runners, holds the Claude credential and the app token, so on a reused machine, or from a container that can reach its host, code started by the checks job could outlive it and reach the review job's tokens. An Antigravity review also needs Docker on the review job's runner (see [Runners for Antigravity](#runners-for-antigravity)).
 
 ```yaml
 jobs:
@@ -298,13 +377,16 @@ The `iwol` Claude Code plugin, from [it-works-on-local-dev/skills](https://githu
 | `review-app-slug` | no | empty | The app's login without `[bot]`. With it set, a comment mentioning `@<slug>` also reaches the workflow, so a thank-you to the bot gets a 🎉. Only a `/review` line starts a review, with or without it. |
 | `runs-on` | no | `"ubuntu-latest"` | A JSON label string or JSON array of labels for the machine the checks and review jobs run on. In YAML, quote the JSON: `runs-on: '"ubuntu-24.04"'` or `runs-on: '["self-hosted", "linux"]'`. An expression whose output is already JSON, such as the self-hosted example's `${{ needs.runner.outputs.linux }}`, is passed as it is. |
 | `request-runs-on` | no | `"ubuntu-slim"` | The machine the request job and the failure reply run on, as JSON like `runs-on`. Each takes seconds, holds the app key and runs no PR code. GitHub bills a hosted job as a whole minute however short it is, so the default is the 1-core `ubuntu-slim`, whose minute costs a third of `ubuntu-latest`'s. A self-hosted runner here must meet the conditions in the [self-hosted example](#self-hosted-example), and a review request then gets its 👀 only once one of them is free. The request job checks `runs-on`'s JSON but can't check its own runner: a value that isn't a JSON label string or array stops both jobs before they start. An empty value, which is what an unset repository variable passes, means the default. |
-| `default-reviewer` | no | `claude` | The engine, `claude` or `codex`, used when a request names neither an engine nor a model. The default engine's credentials must be passed in your stub, or every run fails before the checks start. |
+| `default-reviewer` | no | `claude` | The engine, `claude`, `codex` or `antigravity`, used when a request names neither an engine nor a model. The default engine's credentials must be passed in your stub, or every run fails before the checks start. |
 | `default-claude-model` | no | `opus` | The model a Claude review uses when its request names none: an alias or a full model ID. |
 | `default-claude-effort` | no | `xhigh` | The effort a Claude review uses when its request names none: `low`, `medium`, `high`, `xhigh` or `max`. |
 | `default-claude-credential` | no | `auto` | The credential a Claude review uses when its request names none: `sub` (`CLAUDE_CODE_OAUTH_TOKEN`), `api` (`ANTHROPIC_API_KEY`), or `auto`, which takes whichever of the two your stub passes, and the API key when it passes both. With `sub` or `api`, your stub must pass that secret, or every Claude review that names no credential fails. |
 | `default-codex-model` | no | `gpt-6.1-sol` | The model a Codex review uses when its request names none: a `gpt-` model, bumped by hand (see [Codex models and efforts](#codex-models-and-efforts)). The value is checked on every run, even for Claude reviews, so anything that isn't a valid `gpt-` model fails every run. |
 | `default-codex-effort` | no | `xhigh` | The effort a Codex review uses when its request names none: `low`, `medium`, `high`, `xhigh`, `max` or `ultra`. Checked on every run, so it must be valid even for Claude reviews. |
 | `default-codex-credential` | no | `auto` | The credential a Codex review uses when its request names none: `sub` (`CODEX_AUTH_JSON`), `api` (`OPENAI_API_KEY`), or `auto`, which takes whichever of the two your stub passes, and the API key when it passes both. With `sub` or `api`, your stub must pass that secret, or every Codex review that names no credential fails. Checked on every run, so it must be valid even for Claude reviews. |
+| `default-antigravity-model` | no | `gemini-4-neon` | The model an Antigravity review uses when its request names none: a `gemini-` model. A name with an effort on the end, such as `gemini-4-neon-high`, sets the model and that effort, in place of `default-antigravity-effort` (see [Antigravity models and efforts](#antigravity-models-and-efforts)). Checked on every run, so it must be valid even for other engines' reviews. |
+| `default-antigravity-effort` | no | `xhigh` | The effort an Antigravity review uses when its request names none: `low`, `medium`, `high`, `xhigh` or `max`, one the model has. Checked on every run. |
+| `default-antigravity-credential` | no | `auto` | The credential an Antigravity review uses when its request names none: `sub` (`ANTIGRAVITY_AUTH_JSON`), `api` (`GEMINI_API_KEY`), or `auto`, which takes whichever of the two your stub passes, and the API key when it passes both. With `sub` or `api`, your stub must pass that secret, or every Antigravity review that names no credential fails. Checked on every run. |
 | `approve` | no | `false` | Approve the reviewed head when a review is clean, and dismiss the bot's earlier approvals when one is not. See [Approving clean reviews](#approving-clean-reviews). |
 
 ## Secrets
@@ -317,9 +399,11 @@ Pass each secret by name in the stub's `secrets:` block.
 | `ANTHROPIC_API_KEY` | one of the engine's two | An Anthropic API key: the Claude engine's `api` credential. |
 | `OPENAI_API_KEY` | one of the engine's two | One of the Codex engine's two credentials, its `api` credential and the recommended one. |
 | `CODEX_AUTH_JSON` | one of the engine's two | One of the Codex engine's two credentials, its `sub` credential: the `auth.json` of a stored ChatGPT login. For private repositories only. See [Codex credentials](#codex-credentials). |
+| `GEMINI_API_KEY` | one of the engine's two | A Gemini API key: the Antigravity engine's `api` credential. |
+| `ANTIGRAVITY_AUTH_JSON` | one of the engine's two | The Antigravity engine's `sub` credential: a JSON object holding the two files of a stored Google sign-in to agy, as `oauth_token` and `user_scope`. Experimental, and for private repositories only. See [Antigravity credentials](#antigravity-credentials). |
 | `REVIEW_APP_PRIVATE_KEY` | yes | The review app's private key. |
 
-The four engine credentials are each optional to GitHub, but the `default-reviewer` engine needs at least one of its two: without one, the run fails early. Another engine needs one only when a request names it, and a request naming an engine with no credential passed gets a reply naming that engine's two secrets. Pass both of an engine's secrets to let each review request choose between them with `sub` or `api`, as described under [What the workflow does](#what-the-workflow-does).
+The six engine credentials are each optional to GitHub, but the `default-reviewer` engine needs at least one of its two: without one, the run fails early. Another engine needs one only when a request names it, and a request naming an engine with no credential passed gets a reply naming that engine's two secrets. Pass both of an engine's secrets to let each review request choose between them with `sub` or `api`, as described under [What the workflow does](#what-the-workflow-does).
 
 ## Approving clean reviews
 
