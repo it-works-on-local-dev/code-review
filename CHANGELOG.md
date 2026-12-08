@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.2.0](https://github.com/it-works-on-local-dev/code-review/compare/v2.1.2...v2.2.0) (2026-12-08)
+
+
+### Features
+
+* add Antigravity as a third review engine ([#52](https://github.com/it-works-on-local-dev/code-review/issues/52)) ([014e2a1](https://github.com/it-works-on-local-dev/code-review/commit/014e2a1a999fe63a09f9779eaf4bdeb00a79b9eb))
+
+
+### Bug Fixes
+
+* **deps:** bump anthropics/claude-code-action from 1.0.286 to 1.0.290 ([#50](https://github.com/it-works-on-local-dev/code-review/issues/50)) ([15026c4](https://github.com/it-works-on-local-dev/code-review/commit/15026c4688bfffbadf7fb3ba3f90e3faaa3b0d43))
+* **deps:** bump the Codex CLI from 0.171.0 to 0.172.0 ([#48](https://github.com/it-works-on-local-dev/code-review/issues/48)) ([4774be4](https://github.com/it-works-on-local-dev/code-review/commit/4774be48eee68ce54b0a32e64f31d14973c29876))
+* **deps:** bump the Codex CLI from 0.172.0 to 0.174.0 ([#51](https://github.com/it-works-on-local-dev/code-review/issues/51)) ([7b94c6e](https://github.com/it-works-on-local-dev/code-review/commit/7b94c6e06181bb685529e400a788dcf34c417e2d))
+
 ## [2.1.2](https://github.com/it-works-on-local-dev/code-review/compare/v2.1.1...v2.1.2) (2026-11-27)
 
 
