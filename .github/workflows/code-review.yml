@@ -1611,9 +1611,12 @@ jobs:
       # publicKeyJwk.kty.toUpperCase() doesn't match. Google's access and refresh tokens ask for 30
       # or more characters after their prefix (real ones carry well over 100), so a version like
       # ya29.1 or a path like 1//2 doesn't match. base64 can hold 1//, as in a lockfile's integrity
-      # hashes or an inline image, so the refresh-token pattern also needs a character outside
-      # base64 (or the start of a line) before it; a real token follows a quote, a space or an =.
-      # ya29. needs no such boundary, since base64 never holds a dot.
+      # hashes or an inline image, so the refresh-token pattern also needs something other than
+      # base64 or a - (the - after a hash's algorithm name, as in sha512-) before it: another
+      # character, the start of a line, or a JSON \n, \r or \t escape, since the engine logs are
+      # JSON and a token starting a line of the original text shows there after \n. A real token
+      # follows a quote, a space, an = or a line break. ya29. needs no such boundary, since base64
+      # never holds a dot.
       # The texts are the summary and every inline comment, whichever engine's: the summary step
       # writes each inline comment's body and its path and line as files of their own, and the
       # inline-comment step posts them only when clean is true. No engine posts anything itself.
@@ -1651,7 +1654,7 @@ jobs:
             -e 'github_pat_[A-Za-z0-9_]{40,}'
             -e 'AIza[0-9A-Za-z_-]{35}'
             -e 'ya29\.[0-9A-Za-z_-]{30,}'
-            -e '(^|[^A-Za-z0-9+/])1//[0-9A-Za-z_-]{30,}'
+            -e '(^|[^A-Za-z0-9+/-]|\\[nrt])1//[0-9A-Za-z_-]{30,}'
           )
           # The files the log upload would carry; -l prints only the names of matching files
           log_paths=()
