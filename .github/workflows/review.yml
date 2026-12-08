@@ -8,14 +8,16 @@ on:
   pull_request:
     types: [opened, ready_for_review]
     branches: [main]
-  # A comment line starting "/review [claude|codex] [model] [effort] [sub|api]" asks for a fresh review
+  # A comment line starting "/review [claude|codex|antigravity] [model] [effort] [sub|api]" asks for
+  # a fresh review
   issue_comment:
     types: [created]
 
 jobs:
   review:
     # GitHub shows the called workflow's checks as "Code Review / Reviewer / <job>", the review job
-    # named after its engine, as in "Code Review / Reviewer / Claude"
+    # named after its engine, as in "Code Review / Reviewer / Claude", ".../ Codex" or
+    # ".../ Antigravity"
     name: Reviewer
     # The workflow posts through the review app's own token
     permissions:
@@ -27,6 +29,10 @@ jobs:
       # Empty until the secret is set; a /review codex request needs it. CODEX_AUTH_JSON isn't
       # passed: this repository is public, and OpenAI allows the stored login only in private ones
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      # Empty until the secret is set; a /review antigravity request needs it. ANTIGRAVITY_AUTH_JSON
+      # isn't passed: this repository is public, and a stored Google login belongs only in a
+      # private one
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       REVIEW_APP_PRIVATE_KEY: ${{ secrets.REVIEW_APP_PRIVATE_KEY }}
     with:
       review-app-client-id: ${{ vars.REVIEW_APP_CLIENT_ID }}
