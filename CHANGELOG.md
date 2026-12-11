@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.2.1](https://github.com/it-works-on-local-dev/code-review/compare/v2.2.0...v2.2.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **deps:** bump anthropics/claude-code-action from 1.0.290 to 1.0.296 ([#53](https://github.com/it-works-on-local-dev/code-review/issues/53)) ([a379874](https://github.com/it-works-on-local-dev/code-review/commit/a3798743a718c9904612bbfa5b8eaa2d170b8c8f))
+
 ## [2.2.0](https://github.com/it-works-on-local-dev/code-review/compare/v2.1.2...v2.2.0) (2026-12-08)
 
 
