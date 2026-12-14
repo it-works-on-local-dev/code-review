@@ -8,9 +8,16 @@ on:
 permissions:
   contents: read
 
+# One run at a time, and a running one is never cancelled: if two runs overlapped, the older one
+# could finish last and move v<major> back to the previous release.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # The release-manager app's token, not GITHUB_TOKEN: a PR, tag or release made with
       # GITHUB_TOKEN triggers no other workflow, so the Release PR would get no CI run.
