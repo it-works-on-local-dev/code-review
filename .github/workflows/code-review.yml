@@ -260,6 +260,8 @@ jobs:
       base: ${{ steps.read.outputs.base }}
       # claude, codex or antigravity
       reviewer: ${{ steps.read.outputs.reviewer }}
+      # Claude, Codex or Antigravity, the review job's name
+      engine: ${{ steps.read.outputs.engine }}
       model: ${{ steps.read.outputs.model }}
       effort: ${{ steps.read.outputs.effort }}
       # sub or api, the reviewer's own credential of that kind
@@ -620,6 +622,7 @@ jobs:
           fi
           {
             echo "reviewer=$engine"
+            echo "engine=$(engine_name "$engine")"
             echo "model=$model"
             echo "effort=$effort"
             echo "credential=$credential"
@@ -781,10 +784,11 @@ jobs:
 
   review:
     # Named after the engine, so with the stub's job named Reviewer the check reads
-    # "Code Review / Reviewer / Claude", ".../ Codex" or ".../ Antigravity"; "review" when the
-    # request job produced no reviewer. A name taken from outputs can't be a required check, and
+    # "Code Review / Reviewer / Claude", ".../ Codex" or ".../ Antigravity". GitHub doesn't evaluate
+    # a skipped job's name, so a skipped review shows the expression itself, kept short for that:
+    # ".../ needs.request.outputs.engine". A name taken from outputs can't be a required check, and
     # nothing should require it.
-    name: ${{ needs.request.outputs.reviewer == 'codex' && 'Codex' || needs.request.outputs.reviewer == 'antigravity' && 'Antigravity' || needs.request.outputs.reviewer == 'claude' && 'Claude' || 'review' }}
+    name: ${{ needs.request.outputs.engine }}
     needs: [request, checks]
     # Runs even when the checks job failed, so a broken install still gets a review
     if: ${{ !cancelled() && needs.request.outputs.review == 'true' }}

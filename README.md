@@ -307,7 +307,7 @@ jobs:
         run_step check test npm test
 ```
 
-The job's name, `Reviewer`, is why GitHub lists the workflow's checks as `Code Review / Reviewer / request`, `Code Review / Reviewer / checks` and `Code Review / Reviewer / Claude`, `Code Review / Reviewer / Codex` or `Code Review / Reviewer / Antigravity`, the last named after the engine that reviews. A name that depends on the engine can't be a required status check, and nothing should require it. Open a pull request to see the first review.
+The job's name, `Reviewer`, is why GitHub lists the workflow's checks as `Code Review / Reviewer / request`, `Code Review / Reviewer / checks` and `Code Review / Reviewer / Claude`, `Code Review / Reviewer / Codex` or `Code Review / Reviewer / Antigravity`, the last named after the engine that reviews. When no review runs, that check shows as skipped under `Code Review / Reviewer / needs.request.outputs.engine`, because GitHub doesn't work out the name of a job it skips. A name that depends on the engine can't be a required status check, and nothing should require it. Open a pull request to see the first review.
 
 The `v2` tag exists once 2.0.0 is released, so a stub at `@v2` can't run before then. Repositories using the earlier workflow stay on `claude-code-review.yml@v1`, which keeps working (see [Versioning](#versioning)).
 
