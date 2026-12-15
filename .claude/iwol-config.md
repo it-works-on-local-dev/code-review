@@ -10,7 +10,7 @@ The orchestrator runs these itself; sub-agents never do.
 - **Format:** none.
 - **Format check:** none.
 - **Post-wave refresh:** none.
-- **Acceptance check:** none, written as not documented.
+- **Acceptance check:** none.
 
 ## Generated files
 
