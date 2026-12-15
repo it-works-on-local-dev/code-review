@@ -260,6 +260,8 @@ jobs:
       base: ${{ steps.read.outputs.base }}
       # claude, codex or antigravity
       reviewer: ${{ steps.read.outputs.reviewer }}
+      # Claude, Codex or Antigravity: the review job's name, and the engine named in messages
+      engine: ${{ steps.read.outputs.engine }}
       model: ${{ steps.read.outputs.model }}
       effort: ${{ steps.read.outputs.effort }}
       # sub or api, the reviewer's own credential of that kind
@@ -620,6 +622,7 @@ jobs:
           fi
           {
             echo "reviewer=$engine"
+            echo "engine=$(engine_name "$engine")"
             echo "model=$model"
             echo "effort=$effort"
             echo "credential=$credential"
@@ -781,10 +784,11 @@ jobs:
 
   review:
     # Named after the engine, so with the stub's job named Reviewer the check reads
-    # "Code Review / Reviewer / Claude", ".../ Codex" or ".../ Antigravity"; "review" when the
-    # request job produced no reviewer. A name taken from outputs can't be a required check, and
+    # "Code Review / Reviewer / Claude", ".../ Codex" or ".../ Antigravity". GitHub doesn't evaluate
+    # a skipped job's name, so a skipped review shows the expression itself, kept short for that:
+    # ".../ needs.request.outputs.engine". A name taken from outputs can't be a required check, and
     # nothing should require it.
-    name: ${{ needs.request.outputs.reviewer == 'codex' && 'Codex' || needs.request.outputs.reviewer == 'antigravity' && 'Antigravity' || needs.request.outputs.reviewer == 'claude' && 'Claude' || 'review' }}
+    name: ${{ needs.request.outputs.engine }}
     needs: [request, checks]
     # Runs even when the checks job failed, so a broken install still gets a review
     if: ${{ !cancelled() && needs.request.outputs.review == 'true' }}
@@ -1538,7 +1542,7 @@ jobs:
         id: compose
         env:
           STRUCTURED_OUTPUT: ${{ needs.request.outputs.reviewer == 'codex' && steps.codex.outputs.final-message || needs.request.outputs.reviewer == 'antigravity' && steps.antigravity.outputs.structured_output || steps.claude.outputs.structured_output }}
-          ENGINE: ${{ needs.request.outputs.reviewer == 'codex' && 'Codex' || needs.request.outputs.reviewer == 'antigravity' && 'Antigravity' || 'Claude' }}
+          ENGINE: ${{ needs.request.outputs.engine }}
           MODEL: ${{ needs.request.outputs.model }}
           EFFORT: ${{ needs.request.outputs.effort }}
           REVIEWED_HEAD: ${{ steps.diff.outputs.head }}
@@ -1800,7 +1804,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           BOT: ${{ steps.app-token.outputs.app-slug }}[bot]
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
-          ENGINE: ${{ needs.request.outputs.reviewer == 'codex' && 'Codex' || needs.request.outputs.reviewer == 'antigravity' && 'Antigravity' || 'Claude' }}
+          ENGINE: ${{ needs.request.outputs.engine }}
           ENGINE_OUTCOME: ${{ needs.request.outputs.reviewer == 'codex' && steps.codex.outcome || needs.request.outputs.reviewer == 'antigravity' && steps.antigravity.outcome || steps.claude.outcome }}
           SUMMARY_OUTCOME: ${{ steps.summary.outcome }}
           STRUCTURED_OUTPUT: ${{ needs.request.outputs.reviewer == 'codex' && steps.codex.outputs.final-message || needs.request.outputs.reviewer == 'antigravity' && steps.antigravity.outputs.structured_output || steps.claude.outputs.structured_output }}
@@ -1997,7 +2001,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           RESULT: ${{ needs.review.result }}
-          ENGINE: ${{ needs.request.outputs.reviewer == 'codex' && 'Codex' || needs.request.outputs.reviewer == 'antigravity' && 'Antigravity' || 'Claude' }}
+          ENGINE: ${{ needs.request.outputs.engine }}
           # sub or api, the engine's own credential the review ran on
           CREDENTIAL: ${{ needs.request.outputs.credential }}
           # Already one short line with no backticks, from the review job's "Read Claude's error",
