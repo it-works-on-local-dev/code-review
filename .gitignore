@@ -8,3 +8,9 @@
 
 # Git worktrees for bead waves (see .claude/iwol-config.md)
 .claude/worktrees/
+
+# Local plans from /iwol:grill-me, never committed. Anchored, so a nested plans/ folder still shows.
+/plans/
+
+# Beads' optional JSONL export, which bd's own .beads/.gitignore doesn't exclude
+.beads/issues.jsonl
