@@ -1,15 +1,25 @@
 # The review workflow pins anthropics/claude-code-action to a commit, and that action installs the
 # Claude Code version its own release names, so a model alias such as opus only moves on to a newer
-# model when the pin does. This opens a PR each week for every action with a newer release.
+# model when the pin does. This opens one grouped PR a week, on Monday, for the actions that have a
+# release at least a week old.
 #
-# A stub at @v1 only sees a new pin once the v1 tag moves, and release-please releases nothing for
-# a chore commit, so the PRs are titled fix(deps) to make each merged bump cut a patch release.
+# Callers use the moving v2 tag (v1 is frozen at 1.2.1), which only sees a new pin once it moves,
+# and release-please releases nothing for a chore commit, so the PR is titled fix(deps) to make
+# each merged bump cut a patch release.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+      day: monday
+      time: '08:00'
+      timezone: Asia/Manila
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: fix
       include: scope
+    groups:
+      github-actions:
+        patterns: ['*']
