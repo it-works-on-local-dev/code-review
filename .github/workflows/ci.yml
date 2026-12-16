@@ -22,6 +22,8 @@ jobs:
       # It runs last, and whenever the job wasn't cancelled, so a failed step before it doesn't hide
       # its findings and its findings don't hide theirs.
       # .github/actionlint.yaml holds the settings.
+      # review.yml pins the same versions and sums in its checks; bump both together (Dependabot
+      # updates neither).
       - name: Lint the workflows
         if: ${{ !cancelled() }}
         env:
