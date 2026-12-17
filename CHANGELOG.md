@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.2.1](https://github.com/it-works-on-local-dev/code-review/compare/v2.2.0...v2.2.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **deps:** bump anthropics/claude-code-action from 1.0.290 to 1.0.296 ([#53](https://github.com/it-works-on-local-dev/code-review/issues/53)) ([a379874](https://github.com/it-works-on-local-dev/code-review/commit/a3798743a718c9904612bbfa5b8eaa2d170b8c8f))
+* **deps:** bump the Codex CLI from 0.174.0 to 0.177.4 ([#57](https://github.com/it-works-on-local-dev/code-review/issues/57)) ([f30b556](https://github.com/it-works-on-local-dev/code-review/commit/f30b55689d17fd44466c7067096ee108f9f1c696))
+* **deps:** bump the github-actions group with 2 updates ([#62](https://github.com/it-works-on-local-dev/code-review/issues/62)) ([cbe86d5](https://github.com/it-works-on-local-dev/code-review/commit/cbe86d5835a5f01d8335f5ba2b71788f35672d86))
+* give a skipped review check a short name ([#58](https://github.com/it-works-on-local-dev/code-review/issues/58)) ([2c2d216](https://github.com/it-works-on-local-dev/code-review/commit/2c2d2165d26cbdf46f1e15c8e28449fa4cc31565))
+
 ## [2.2.0](https://github.com/it-works-on-local-dev/code-review/compare/v2.1.2...v2.2.0) (2026-12-08)
 
 
