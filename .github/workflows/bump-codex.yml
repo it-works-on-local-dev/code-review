@@ -19,6 +19,7 @@ jobs:
   bump:
     name: Bump
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # The release-manager app's token, not GITHUB_TOKEN: a PR made with GITHUB_TOKEN triggers no
       # other workflow, so the bump PR would get no CI run.
