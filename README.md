@@ -313,33 +313,14 @@ The `v2` tag exists once 2.0.0 is released, so a stub at `@v2` can't run before 
 
 ### Self-hosted example
 
-The stub above runs the checks and review jobs on GitHub-hosted `ubuntu-latest`. To run them on self-hosted runners, add a job to your stub that works out which runner to use and pass its result as `runs-on`. This is how this repository's own organisation does it, with a runner picker in its `it-works-on-local-dev/runners` repository that chooses between its self-hosted runners and GitHub-hosted ones.
+The stub above runs the checks and review jobs on GitHub-hosted `ubuntu-latest`. To run them on self-hosted runners, pass `runs-on` from a repository variable that holds the runner as JSON and that whatever hosts your runners keeps up to date. This is how this repository's own organisation does it: the routing in its `it-works-on-local-dev/runners` repository keeps a `RUNS_ON_LINUX` variable in each of its private repositories pointing at its self-hosted runners while they're online, and at GitHub-hosted ones otherwise.
 
 Self-hosted runners must give each job a freshly provisioned VM or container that is thrown away after the job and cannot reach its host or the machines other jobs run on. That means no mounted host Docker socket, no privileged mode, and no host namespaces or mounts, which rules out Actions Runner Controller runner pods in dind mode; otherwise, use a new VM for each job, for example from an autoscaler that creates a new VM for each just-in-time runner. Registering runners with `--ephemeral` or just-in-time on reused hardware is not enough. The checks job runs the PR's code, and the review job, sent to the same runners, holds the Claude credential and the app token, so on a reused machine, or from a container that can reach its host, code started by the checks job could outlive it and reach the review job's tokens. An Antigravity review also needs Docker on the review job's runner (see [Runners for Antigravity](#runners-for-antigravity)).
 
 ```yaml
 jobs:
-  runner:
-    name: Runner
-    # The workflow's request job's filter, so the picker starts only when a review might follow
-    if: >-
-      (github.event_name == 'pull_request' &&
-        github.event.pull_request.draft == false &&
-        github.event.pull_request.head.repo.full_name == github.repository &&
-        github.event.pull_request.user.type != 'Bot') ||
-      (github.event_name == 'issue_comment' &&
-        github.event.issue.pull_request &&
-        (contains(github.event.comment.body, '/review') ||
-          contains(github.event.comment.body, '@my-review-app')) &&
-        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
-    permissions: {}
-    uses: it-works-on-local-dev/runners/.github/workflows/pick-runner.yml@main
-    secrets:
-      RUNNER_STATUS_TOKEN: ${{ secrets.RUNNER_STATUS_TOKEN }}
-
   review:
     name: Reviewer
-    needs: runner
     permissions:
       contents: read
     uses: it-works-on-local-dev/code-review/.github/workflows/code-review.yml@v2
@@ -350,14 +331,16 @@ jobs:
     with:
       review-app-client-id: ${{ vars.REVIEW_APP_CLIENT_ID }}
       review-app-slug: my-review-app
-      # The picker's linux output is already JSON: a label string or an array of labels
-      runs-on: ${{ needs.runner.outputs.linux }}
+      # The repository's own runners while they're online, GitHub-hosted otherwise: the runner
+      # hosts keep the RUNS_ON_LINUX variable up to date. A /review on a PR from Dependabot runs
+      # its install and checks on GitHub-hosted runners, so a bumped package never reaches ours
+      runs-on: ${{ github.event.issue.user.login == 'dependabot[bot]' && '"ubuntu-latest"' || vars.RUNS_ON_LINUX || '"ubuntu-latest"' }}
       checks: |
         run_step setup install npm ci
         run_step check lint npm run lint
 ```
 
-The `name`, `on` and the rest of the file are as in the hosted stub. The `runner` job's `if:` copies the workflow's own filter for the events it acts on, with the example's `my-review-app` slug in place of `review-app-slug`, so the picker doesn't start for every comment on every issue and PR. When the picker is skipped, the review job, which needs it, is skipped too, as intended. If the picker fails, the review is skipped with no reply to the `/review`. With this shape the picker's checks show as `Code Review / Runner / …` beside `Code Review / Reviewer / …`. Any job of your own that outputs a JSON label string or array works the same way, and `RUNNER_STATUS_TOKEN` belongs to the picker, not to this workflow. A repository variable that holds the JSON works the same way too, with no job before the review at all: `runs-on: ${{ vars.RUNS_ON_LINUX || '"ubuntu-latest"' }}`, where something outside the workflow keeps the variable pointing at runners that are online.
+The `name`, `on` and the rest of the file are as in the hosted stub. The variable holds a JSON label string or array, the form `runs-on` takes, and the value after the last `||` is what the review runs on while the variable isn't set. The Dependabot check in front of it is there because the workflow reviews a Dependabot PR on a `/review`, and its checks job then installs and runs the PR's head, the bumped package included, on whatever `runs-on` your stub passes (on an `issue_comment` event, `github.event.issue.user` is the PR's author). A stub written earlier may still pick its runner with a job of its own before the review, such as a `Runner` job calling the `pick-runner.yml` picker in `it-works-on-local-dev/runners`, and pass `runs-on: ${{ needs.<job>.outputs.linux }}`. That still works, since any job that outputs a JSON label string or array does, but such a job starts on every event its `if:` lets through, so it copies the filter of the workflow's `request` job; its checks show as `Code Review / Runner / …`; when it's skipped or fails, the review is skipped too, with no reply to a `/review`; and the `RUNNER_STATUS_TOKEN` the picker takes belongs to the picker, not to this workflow.
 
 The request job and the failure reply don't follow `runs-on`: they run on GitHub-hosted `ubuntu-slim` unless your stub passes [`request-runs-on`](#inputs) too.
 
@@ -375,7 +358,7 @@ The `iwol` Claude Code plugin, from [it-works-on-local-dev/skills](https://githu
 | `checks` | yes | | Shell run in the checks job after Node is set up, one step per line, written `run_step <setup\|check> <name> <command...>`. A `setup` step adds a summary line only when it fails; a `check` step always adds a pass or FAIL line. A name may use only letters, digits, `.`, `_` and `-`. |
 | `review-app-client-id` | yes | | The review app's client ID, normally the `REVIEW_APP_CLIENT_ID` repository variable. |
 | `review-app-slug` | no | empty | The app's login without `[bot]`. With it set, a comment mentioning `@<slug>` also reaches the workflow, so a thank-you to the bot gets a 🎉. Only a `/review` line starts a review, with or without it. |
-| `runs-on` | no | `"ubuntu-latest"` | A JSON label string or JSON array of labels for the machine the checks and review jobs run on. In YAML, quote the JSON: `runs-on: '"ubuntu-24.04"'` or `runs-on: '["self-hosted", "linux"]'`. An expression whose output is already JSON, such as the self-hosted example's `${{ needs.runner.outputs.linux }}`, is passed as it is. |
+| `runs-on` | no | `"ubuntu-latest"` | A JSON label string or JSON array of labels for the machine the checks and review jobs run on. In YAML, quote the JSON: `runs-on: '"ubuntu-24.04"'` or `runs-on: '["self-hosted", "linux"]'`. An expression whose output is already JSON, such as the self-hosted example's `RUNS_ON_LINUX` variable, is passed as it is. |
 | `request-runs-on` | no | `"ubuntu-slim"` | The machine the request job and the failure reply run on, as JSON like `runs-on`. Each takes seconds, holds the app key and runs no PR code. GitHub bills a hosted job as a whole minute however short it is, so the default is the 1-core `ubuntu-slim`, whose minute costs a third of `ubuntu-latest`'s. A self-hosted runner here must meet the conditions in the [self-hosted example](#self-hosted-example), and a review request then gets its 👀 only once one of them is free. The request job checks `runs-on`'s JSON but can't check its own runner: a value that isn't a JSON label string or array stops both jobs before they start. An empty value, which is what an unset repository variable passes, means the default. |
 | `default-reviewer` | no | `claude` | The engine, `claude`, `codex` or `antigravity`, used when a request names neither an engine nor a model. The default engine's credentials must be passed in your stub, or every run fails before the checks start. |
 | `default-claude-model` | no | `opus` | The model a Claude review uses when its request names none: an alias or a full model ID. |
