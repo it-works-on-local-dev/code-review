@@ -309,13 +309,13 @@ jobs:
 
 The job's name, `Reviewer`, is why GitHub lists the workflow's checks as `Code Review / Reviewer / request`, `Code Review / Reviewer / checks` and `Code Review / Reviewer / Claude`, `Code Review / Reviewer / Codex` or `Code Review / Reviewer / Antigravity`, the last named after the engine that reviews. When no review runs, that check shows as skipped under `Code Review / Reviewer / needs.request.outputs.engine`, because GitHub doesn't work out the name of a job it skips. A name that depends on the engine can't be a required status check, and nothing should require it. Open a pull request to see the first review.
 
-The `v2` tag exists once 2.0.0 is released, so a stub at `@v2` can't run before then. Repositories using the earlier workflow stay on `claude-code-review.yml@v1`, which keeps working (see [Versioning](#versioning)).
+Repositories using the earlier workflow stay on `claude-code-review.yml@v1`, which keeps working (see [Versioning](#versioning)).
 
 ### Self-hosted example
 
 The stub above runs the checks and review jobs on GitHub-hosted `ubuntu-latest`. To run them on self-hosted runners, pass `runs-on` from a repository variable that holds the runner as JSON and that whatever hosts your runners keeps up to date. This is how this repository's own organisation does it: the routing in its `it-works-on-local-dev/runners` repository keeps a `RUNS_ON_LINUX` variable in each of its private repositories pointing at its self-hosted runners while they're online, and at GitHub-hosted ones otherwise.
 
-Self-hosted runners must give each job a freshly provisioned VM or container that is thrown away after the job and cannot reach its host or the machines other jobs run on. That means no mounted host Docker socket, no privileged mode, and no host namespaces or mounts, which rules out Actions Runner Controller runner pods in dind mode; otherwise, use a new VM for each job, for example from an autoscaler that creates a new VM for each just-in-time runner. Registering runners with `--ephemeral` or just-in-time on reused hardware is not enough. The checks job runs the PR's code, and the review job, sent to the same runners, holds the Claude credential and the app token, so on a reused machine, or from a container that can reach its host, code started by the checks job could outlive it and reach the review job's tokens. An Antigravity review also needs Docker on the review job's runner (see [Runners for Antigravity](#runners-for-antigravity)).
+Self-hosted runners must give each job a freshly provisioned VM or container that is thrown away after the job and cannot reach its host or the machines other jobs run on. That means no mounted host Docker socket, no privileged mode, and no host namespaces or mounts, which rules out Actions Runner Controller runner pods in dind mode; otherwise, use a new VM for each job, for example from an autoscaler that creates a new VM for each just-in-time runner. Registering runners with `--ephemeral` or just-in-time on reused hardware is not enough. The checks job runs the PR's code, and the review job, sent to the same runners, holds the engine's credential and the app token, so on a reused machine, or from a container that can reach its host, code started by the checks job could outlive it and reach the review job's tokens. An Antigravity review also needs Docker on the review job's runner (see [Runners for Antigravity](#runners-for-antigravity)).
 
 ```yaml
 jobs:
@@ -413,7 +413,7 @@ Releases are tagged `vX.Y.Z` by [release-please](https://github.com/googleapis/r
   - the job name `Reviewer`, so the checks read `Code Review / Reviewer / <job>`.
 - **You can pin.** A stub may call a full tag such as `@v1.2.3` instead, and move it when you choose.
 
-This organisation's own repositories call the workflow at `@main`, so they see a merged change before it is released.
+This organisation's other repositories call the workflow at `@v2`, so they get a change only once it's released. This repository's own [`review.yml`](.github/workflows/review.yml) calls it by its local path instead: a pull request that changes the workflow is reviewed by its own version when it opens, and a `/review` comment runs `main`'s.
 
 ## Adding and removing a secret
 
