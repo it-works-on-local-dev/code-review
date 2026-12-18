@@ -17,3 +17,6 @@
 
 # Beads' optional JSONL export, which bd's own .beads/.gitignore doesn't exclude
 .beads/issues.jsonl
+
+# Beads' git hooks, which a plain `bd init` installs again. They aren't used here
+.beads/hooks/
