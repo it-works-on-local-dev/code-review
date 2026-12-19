@@ -233,7 +233,7 @@ For a `sub` review the workflow writes the two files into agy's home under the r
 ### What hasn't been tested with Antigravity
 
 - **The `api` route** has had no run: it ships untested until a Gemini API key exists.
-- **The stored login's lifetime.** A static copy of a sign-in was still working 17 hours later, and a run that refreshed its copy didn't invalidate the stored original. Longer lifetimes are untested: re-tests at one week (2026-12-14) and one month (2027-01-07) will be recorded here.
+- **The stored login's lifetime.** A static copy of a sign-in was still working 17 hours later, and a run that refreshed its copy didn't invalidate the stored original. A login stored as the secret on 2026-12-08 and not reset since still ran a `sub` review on 2026-12-16, over 7 days later, in an org repo's normal use rather than a planned re-test. Longer lifetimes are untested: a re-test at one month (2027-01-07) will be recorded here.
 - **Concurrent reviews on one login** look fine from the refresh test, but nothing documents them.
 
 ## Set it up
