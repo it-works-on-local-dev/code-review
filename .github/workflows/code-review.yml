@@ -1137,7 +1137,7 @@ jobs:
         uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1.15
         with:
           # The release of @openai/codex this review runs; a version bump edits this line alone
-          codex-version: 0.177.4
+          codex-version: 0.179.0
           openai-api-key: ${{ needs.request.outputs.credential == 'api' && secrets.OPENAI_API_KEY || '' }}
           codex-home: ${{ needs.request.outputs.credential == 'sub' && steps.codex-login.outputs.home || '' }}
           model: ${{ needs.request.outputs.model }}
