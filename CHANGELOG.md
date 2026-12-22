@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.2.2](https://github.com/it-works-on-local-dev/code-review/compare/v2.2.1...v2.2.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** bump the Codex CLI from 0.177.4 to 0.179.0 ([#68](https://github.com/it-works-on-local-dev/code-review/issues/68)) ([5b83c80](https://github.com/it-works-on-local-dev/code-review/commit/5b83c808bc2cc6506e75ed24936faa282e1a6ac6))
+* **deps:** bump the github-actions group with 2 updates ([#67](https://github.com/it-works-on-local-dev/code-review/issues/67)) ([09e31ba](https://github.com/it-works-on-local-dev/code-review/commit/09e31ba08cc59b318449394973d9721f9d8f2ce7))
+
 ## [2.2.1](https://github.com/it-works-on-local-dev/code-review/compare/v2.2.0...v2.2.1) (2026-12-17)
 
 
