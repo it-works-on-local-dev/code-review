@@ -1,7 +1,8 @@
 name: Bump Codex
 
 # Dependabot follows the actions' commit pins but not the npm version that code-review.yml names
-# in the codex-version input of the Codex action, so this workflow proposes that bump itself.
+# in the codex-version input of the Codex action, so this workflow proposes that bump itself. The
+# same PR regenerates the models table in docs/CODEX_ENGINE.md from that version's catalogue.
 on:
   schedule:
     - cron: '17 6 * * 1'
@@ -20,6 +21,11 @@ jobs:
     name: Bump
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # The models table is whatever lies between these two lines of the page
+      MODELS_DOC: docs/CODEX_ENGINE.md
+      MODELS_START: '<!-- codex-models:start -->'
+      MODELS_END: '<!-- codex-models:end -->'
     steps:
       # The release-manager app's token, not GITHUB_TOKEN: a PR made with GITHUB_TOKEN triggers no
       # other workflow, so the bump PR would get no CI run.
@@ -42,7 +48,7 @@ jobs:
           permission-workflows: write
 
       # The run's own ref, which is main for the schedule and whichever branch a dispatch picks.
-      # The PR goes back to that ref, so its diff is the one line.
+      # The PR goes back to that ref, so its diff is only the bump's own changes.
       - name: Check out the repository
         uses: actions/checkout@v7
         with:
@@ -144,6 +150,7 @@ jobs:
             echo "::warning::Couldn't read the default-codex-model default; skipping the model nudge."
             exit 0
           fi
+          echo "default=${default}" >> "${GITHUB_OUTPUT}"
 
           # The lowest priority number is the catalogue's first pick. Hidden entries are internal
           # models, so only listed gpt- models count.
@@ -166,6 +173,60 @@ jobs:
           printf 'Codex'"'"'s model catalogue now puts `%s` first, while `default-codex-model` in `code-review.yml` is still `%s`. This PR leaves it alone; change it if you want the newer model.\n' "${top}" "${default}" > "${note}"
           echo "Nudge: the catalogue puts ${top} first (default ${default})."
 
+      # The catalogue is read at the tag of the version being pinned, so the table lists what that
+      # CLI offers. Best effort, like the step above: the note for the PR body is written first and
+      # removed only once the table is in place, so any failure, foreseen or not, leaves the table
+      # alone, says so in the PR and doesn't block the bump.
+      - name: Regenerate the Codex models table
+        if: steps.pin.outputs.bump == 'true' && steps.existing.outputs.open == 'false'
+        continue-on-error: true
+        env:
+          DEFAULT_MODEL: ${{ steps.model.outputs.default }}
+          LATEST: ${{ steps.pin.outputs.latest }}
+        run: |
+          set -euo pipefail
+          url="https://raw.githubusercontent.com/openai/codex/rust-v${LATEST}/codex-rs/models-manager/models.json"
+          note="${RUNNER_TEMP}/table-note.txt"
+          # The backticks are literal Markdown, not command substitution
+          # shellcheck disable=SC2016
+          printf 'The models table in `%s` was left alone, because it couldn'"'"'t be regenerated from the catalogue at %s (the run log says why). Check it by hand.\n' "${MODELS_DOC}" "${url}" > "${note}"
+
+          if [ -z "${DEFAULT_MODEL}" ]; then
+            echo "::warning::The default-codex-model default is unknown; leaving the models table alone."
+            exit 0
+          fi
+          if [ "$(grep -nxF -e "${MODELS_START}" -e "${MODELS_END}" "${MODELS_DOC}" | cut -d: -f2-)" != "${MODELS_START}"$'\n'"${MODELS_END}" ]; then
+            echo "::warning::${MODELS_DOC} doesn't have exactly one start marker followed by one end marker; leaving the models table alone."
+            exit 0
+          fi
+
+          # The same models the nudge above counts, in the catalogue's order. The slugs land in a
+          # public page, so one that code-review.yml wouldn't accept as a Codex model rejects the
+          # whole catalogue. The efforts are the ones code-review.yml accepts.
+          if ! rows="$(curl -fsS --retry 3 --max-time 30 "${url}" | jq -er --arg default "${DEFAULT_MODEL}" '
+            ["low", "medium", "high", "xhigh", "max", "ultra"] as $accepted
+            | [.models[] | select(.visibility == "list" and (.slug | type == "string" and test("^gpt-")) and (.priority | type == "number"))]
+            | if length == 0 then error("no listed gpt- models") else sort_by(.priority)[] end
+            | if .slug | test("\\Agpt-[a-z0-9]+([.-][a-z0-9]+)*\\z") then . else error("a slug is not a plain model name") end
+            | [.supported_reasoning_levels[].effort] as $levels
+            | ($accepted - ($accepted - $levels) | map("`\(.)`") | join(", ")) as $efforts
+            | "| `\(.slug)` | \($efforts) |\(if .slug == $default then " The default" else "" end) |"')"; then
+            echo "::warning::Couldn't build the models table from ${url}; leaving it alone."
+            exit 0
+          fi
+
+          table="${RUNNER_TEMP}/models-doc.md"
+          ROWS="${rows}" awk '
+            $0 == ENVIRON["MODELS_END"] { inside = 0 }
+            !inside { print }
+            $0 == ENVIRON["MODELS_START"] {
+              inside = 1
+              print "\n| Model | Efforts | Note |\n| --- | --- | --- |\n" ENVIRON["ROWS"] "\n"
+            }' "${MODELS_DOC}" > "${table}"
+          cp "${table}" "${MODELS_DOC}"
+          rm -f "${note}"
+          echo "The models table matches the catalogue at ${url}."
+
       - name: Open the bump PR
         if: steps.pin.outputs.bump == 'true' && steps.existing.outputs.open == 'false'
         env:
@@ -186,17 +247,37 @@ jobs:
           # The one pin line; versions are validated x.y.z, so only the dots need escaping
           current_re="${CURRENT//./\\.}"
           sed -i -E "s/^([[:space:]]+codex-version:[[:space:]]+)${current_re}([[:space:]]*(#.*)?)\$/\1${LATEST}\2/" "${file}"
-          if [ "$(git diff --numstat -- "${file}" | awk '{print $1 "," $2}')" != "1,1" ] || [ -n "$(git status --porcelain | grep -v -F " ${file}" || true)" ]; then
-            echo "::error::Expected the bump to change exactly one line of ${file}."
+
+          # The PR may change that line and what lies between the models table's markers, nothing else
+          fail() {
+            echo "::error::$1"
+            git status --short
             git diff
             exit 1
+          }
+          outside_table() {
+            awk '$0 == ENVIRON["MODELS_END"] { inside = 0 } !inside { print } $0 == ENVIRON["MODELS_START"] { inside = 1 }'
+          }
+          if [ "$(git diff --numstat -- "${file}" | awk '{print $1 "," $2}')" != "1,1" ] \
+            || ! grep -qE "^[[:space:]]+codex-version:[[:space:]]+${LATEST//./\\.}([[:space:]]|\$)" "${file}"; then
+            fail "Expected the bump to change exactly the codex-version line of ${file}."
+          fi
+          if [ -n "$(git status --porcelain | grep -vxF -e " M ${file}" -e " M ${MODELS_DOC}" || true)" ]; then
+            fail "Expected the bump to change only ${file} and ${MODELS_DOC}."
+          fi
+          changed=("${file}")
+          if ! git diff --quiet -- "${MODELS_DOC}"; then
+            if ! cmp -s <(git show "HEAD:${MODELS_DOC}" | outside_table) <(outside_table < "${MODELS_DOC}"); then
+              fail "Expected the bump to change ${MODELS_DOC} only between the models table's markers."
+            fi
+            changed+=("${MODELS_DOC}")
           fi
 
           bot_id="$(gh api "/users/${APP_SLUG}[bot]" --jq .id)"
           git config user.name "${APP_SLUG}[bot]"
           git config user.email "${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com"
           git switch -c "${branch}"
-          git add -- "${file}"
+          git add -- "${changed[@]}"
           git commit -m "${title}"
           # A branch left behind by a closed PR for the same version is simply replaced
           git push --force origin "HEAD:refs/heads/${branch}"
@@ -206,10 +287,16 @@ jobs:
             # The backticks are literal Markdown, not command substitution
             # shellcheck disable=SC2016
             printf 'Bumps the pinned Codex CLI, the `codex-version` input of the Codex action in `code-review.yml`, from `%s` to `%s`, the latest `@openai/codex` release on npm: https://www.npmjs.com/package/@openai/codex/v/%s\n' "${CURRENT}" "${LATEST}" "${LATEST}"
-            if [ -s "${RUNNER_TEMP}/model-note.txt" ]; then
-              printf '\n'
-              cat "${RUNNER_TEMP}/model-note.txt"
+            if [ "${#changed[@]}" -gt 1 ]; then
+              # shellcheck disable=SC2016
+              printf '\nAlso regenerates the models table in `%s` from the model catalogue of Codex %s.\n' "${MODELS_DOC}" "${LATEST}"
             fi
+            for note in table-note.txt model-note.txt; do
+              if [ -s "${RUNNER_TEMP}/${note}" ]; then
+                printf '\n'
+                cat "${RUNNER_TEMP}/${note}"
+              fi
+            done
             printf '\nOpened by the Bump Codex workflow.\n'
           } > "${body}"
 
@@ -218,7 +305,7 @@ jobs:
           number="${url##*/}"
 
           # An open bump PR for an older target version is superseded by this one: it would only
-          # edit the same line to a version that is no longer the latest. Close it with a pointer
+          # make the same changes for a version that is no longer the latest. Close it with a pointer
           # and delete its branch. This runs after the new PR exists, so a failure above never
           # leaves the repository without an open bump PR. Only the app's own same-repository PRs
           # on a bump-codex/<version> branch are touched, never a person's or a fork's.
