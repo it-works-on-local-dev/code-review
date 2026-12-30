@@ -1038,8 +1038,13 @@ jobs:
           # /proc/self/environ included. Without one, Grep and Glob aren't loaded, and the reviewer
           # searches with grep and find, which stay in those directories. The deny keeps /proc out even
           # if a rule comes back.
-          # Bash gets no allow rule either, and gh is denied outright: a prefix rule like Bash(gh pr view:*)
-          # also matches --repo <host>/<owner>/<repo>. The action's inline-comment tool is denied too,
+          # The permission mode is pinned to default: with nobody to ask, a command outside Claude Code's
+          # built-in read-only ones is denied. Only the user setting source loads, so nothing in the
+          # checkout configures the reviewer, as with the other engines: its rules are the copies under
+          # REVIEW RULES, and it reads the checkout's CLAUDE.md and AGENTS.md files like any other file.
+          # Bash gets no allow rule either, and gh and git are denied outright, since the reviewer needs
+          # neither: a prefix rule like Bash(gh pr view:*) also matches --repo <host>/<owner>/<repo>.
+          # The action's inline-comment tool is denied too,
           # so Claude posts nothing itself: its findings (each with the path, line and body of its
           # inline comment) and note come back as structured output, the summary step writes every
           # text to post from them, and only once the scrub has passed them are they posted, the same
@@ -1047,10 +1052,12 @@ jobs:
           claude_args: |
             --model ${{ needs.request.outputs.model }}
             --effort ${{ needs.request.outputs.effort }}
+            --permission-mode default
+            --setting-sources user
             --add-dir ${{ runner.temp }}/base-rules
             --add-dir ${{ runner.temp }}/checks
             --add-dir ${{ runner.temp }}/pr-diff
-            --disallowedTools "Read(//proc/**),Bash(gh:*),mcp__github_inline_comment__create_inline_comment"
+            --disallowedTools "Read(//proc/**),Bash(gh:*),Bash(git:*),mcp__github_inline_comment__create_inline_comment"
             --json-schema '{"type":"object","properties":{"findings":{"type":"array","items":{"type":"object","properties":{"path":{"type":"string","minLength":1},"line":{"type":"integer","minimum":1},"summary":{"type":"string","minLength":1},"comment":{"type":"string","minLength":1}},"required":["path","line","summary","comment"],"additionalProperties":false}},"note":{"type":"string","minLength":1},"complete":{"type":"boolean"}},"required":["findings","note","complete"],"additionalProperties":false}'
 
       # Codex's sub credential, the caller's CODEX_AUTH_JSON (the auth.json of a stored ChatGPT
