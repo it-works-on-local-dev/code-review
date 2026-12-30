@@ -174,12 +174,13 @@ on:
     # at a mutable ref such as @v1, never sees their other repository and organisation secrets. A
     # secret added here reaches no caller until its stub passes it, and a required one stops every
     # stub that doesn't: add it as optional, and add it to the stub above, this repository's
-    # review.yml, the README's stub and docs/CONFIGURATION.md. Removing or renaming one is the
-    # reverse, and riskier: GitHub won't start this workflow for a caller that passes a secret it
-    # doesn't declare, so first make the old one optional, take it out of those other places and out
-    # of every caller's stub, and only then remove its declaration here. A rename adds the new name
-    # first; while both are declared, the jobs read secrets.NEW || secrets.OLD, and each repository
-    # sets the new secret before its stub stops passing the old one.
+    # review.yml, the stubs in the README and docs/SELF_HOSTED_RUNNERS.md, and
+    # docs/CONFIGURATION.md. Removing or renaming one is the reverse, and riskier: GitHub won't
+    # start this workflow for a caller that passes a secret it doesn't declare, so first make the
+    # old one optional, take it out of those other places and out of every caller's stub, and only
+    # then remove its declaration here. A rename adds the new name first; while both are declared,
+    # the jobs read secrets.NEW || secrets.OLD, and each repository sets the new secret before its
+    # stub stops passing the old one.
     # This repository's docs/MAINTAINING.md documents the procedure.
     secrets:
       # Each engine has two credentials, sub and api. The default reviewer needs at least one of
