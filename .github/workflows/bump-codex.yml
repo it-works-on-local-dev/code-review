@@ -176,7 +176,8 @@ jobs:
       # The catalogue is read at the tag of the version being pinned, so the table lists what that
       # CLI offers. Best effort, like the step above: the note for the PR body is written first and
       # removed only once the table is in place, so any failure, foreseen or not, leaves the table
-      # alone, says so in the PR and doesn't block the bump.
+      # alone, says so in the PR and doesn't block the bump. The PR also says when the new table
+      # doesn't list the default model.
       - name: Regenerate the Codex models table
         if: steps.pin.outputs.bump == 'true' && steps.existing.outputs.open == 'false'
         continue-on-error: true
@@ -226,6 +227,14 @@ jobs:
           cp "${table}" "${MODELS_DOC}"
           rm -f "${note}"
           echo "The models table matches the catalogue at ${url}."
+
+          # A default the pinned CLI no longer lists may stop working with this bump, which the
+          # nudge above doesn't say, so the PR does
+          if [[ ${rows} != *"| The default |"* ]]; then
+            echo "::warning::The catalogue at ${url} doesn't list the default model, ${DEFAULT_MODEL}."
+            # shellcheck disable=SC2016
+            printf 'The catalogue of Codex %s doesn'"'"'t list `%s`, the `default-codex-model` in `code-review.yml`, so no row of the models table is marked as the default. Check that the model still works before merging this.\n' "${LATEST}" "${DEFAULT_MODEL}" > "${note}"
+          fi
 
       - name: Open the bump PR
         if: steps.pin.outputs.bump == 'true' && steps.existing.outputs.open == 'false'
