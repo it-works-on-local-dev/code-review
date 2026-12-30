@@ -22,9 +22,9 @@ or a stored ChatGPT or Google login. Its checks job runs the pull request's own 
 secrets and a read-only token. Its review job holds the app token and the one credential the
 review runs on, runs no PR code, and gives the AI reviewer the PR's files, diff and
 conversation to read. The workflow checks the reviewer's output for credential-shaped strings
-before posting it as comments, and with `approve: true` it approves a clean review. The README
-lists the boundaries it keeps under
-[How it keeps secrets away from PR code](README.md#how-it-keeps-secrets-away-from-pr-code).
+before posting it as comments, and with `approve: true` it approves a clean review. The
+documentation lists the boundaries it keeps under
+[How it keeps secrets away from PR code](docs/SECURITY_MODEL.md).
 
 In scope:
 
@@ -33,18 +33,18 @@ In scope:
   stub didn't choose;
 - a way to make it act outside the PR it reviews, such as commenting on or approving another
   PR, or writing to the repository;
-- a review started where [What the workflow does](README.md#what-the-workflow-does) says none
+- a review started where [When it reviews](docs/HOW_IT_WORKS.md#when-it-reviews) says none
   should be, such as by a commenter without write access, or for a PR from a fork;
 - this repository's own workflows, the release workflow that moves `v2` among them.
 
 Out of scope:
 
-- a stub or runner that ignores the README's requirements, such as `secrets: inherit`, or a
+- a stub or runner that ignores the documentation's requirements, such as `secrets: inherit`, or a
   self-hosted runner that is reused between jobs or can reach its host (see
-  [Self-hosted example](README.md#self-hosted-example));
+  [Self-hosted example](docs/SELF_HOSTED_RUNNERS.md));
 - what a review says, or whether it approves: a PR's own content can steer both, which is why
   the approval is only a signal (see
-  [Approving clean reviews](README.md#approving-clean-reviews)), and a missed bug or a wrong
+  [Approving clean reviews](docs/CONFIGURATION.md#approving-clean-reviews)), and a missed bug or a wrong
   finding isn't a vulnerability;
 - bugs in the engines themselves (Claude Code, the Codex CLI, agy) or in Anthropic's, OpenAI's
   and Google's services. How this workflow sets them up and confines them is in scope.
