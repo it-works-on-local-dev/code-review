@@ -101,7 +101,7 @@ on:
           Model a Codex review uses when its request names none. Codex has no aliases, so this is a
           concrete model slug starting gpt-.
         type: string
-        default: gpt-6.1-sol
+        default: gpt-6.2-sol
       default-codex-effort:
         description: Effort a Codex review uses when its request names none, low, medium, high, xhigh, max or ultra.
         type: string

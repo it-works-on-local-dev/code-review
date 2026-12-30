@@ -111,7 +111,8 @@ Codex takes these models, and the workflow accepts any `gpt-` slug:
 
 | Model | Note |
 | --- | --- |
-| `gpt-6.1-sol` | The default, and the top priority in Codex's catalogue at the time of writing. |
+| `gpt-6.2-sol` | The default, and the newest Sol model in Codex's catalogue at the time of writing. |
+| `gpt-6.1-sol` | |
 | `gpt-6-astra` | |
 | `gpt-6-sol` | |
 | `gpt-6-luna` | |
@@ -364,7 +365,7 @@ The `iwol` Claude Code plugin, from [it-works-on-local-dev/skills](https://githu
 | `default-claude-model` | no | `opus` | The model a Claude review uses when its request names none: an alias or a full model ID. |
 | `default-claude-effort` | no | `xhigh` | The effort a Claude review uses when its request names none: `low`, `medium`, `high`, `xhigh` or `max`. |
 | `default-claude-credential` | no | `auto` | The credential a Claude review uses when its request names none: `sub` (`CLAUDE_CODE_OAUTH_TOKEN`), `api` (`ANTHROPIC_API_KEY`), or `auto`, which takes whichever of the two your stub passes, and the API key when it passes both. With `sub` or `api`, your stub must pass that secret, or every Claude review that names no credential fails. |
-| `default-codex-model` | no | `gpt-6.1-sol` | The model a Codex review uses when its request names none: a `gpt-` model, bumped by hand (see [Codex models and efforts](#codex-models-and-efforts)). The value is checked on every run, even for Claude reviews, so anything that isn't a valid `gpt-` model fails every run. |
+| `default-codex-model` | no | `gpt-6.2-sol` | The model a Codex review uses when its request names none: a `gpt-` model, bumped by hand (see [Codex models and efforts](#codex-models-and-efforts)). The value is checked on every run, even for Claude reviews, so anything that isn't a valid `gpt-` model fails every run. |
 | `default-codex-effort` | no | `xhigh` | The effort a Codex review uses when its request names none: `low`, `medium`, `high`, `xhigh`, `max` or `ultra`. Checked on every run, so it must be valid even for Claude reviews. |
 | `default-codex-credential` | no | `auto` | The credential a Codex review uses when its request names none: `sub` (`CODEX_AUTH_JSON`), `api` (`OPENAI_API_KEY`), or `auto`, which takes whichever of the two your stub passes, and the API key when it passes both. With `sub` or `api`, your stub must pass that secret, or every Codex review that names no credential fails. Checked on every run, so it must be valid even for Claude reviews. |
 | `default-antigravity-model` | no | `gemini-4-neon` | The model an Antigravity review uses when its request names none: a `gemini-` model. A name with an effort on the end, such as `gemini-4-neon-high`, sets the model and that effort, in place of `default-antigravity-effort` (see [Antigravity models and efforts](#antigravity-models-and-efforts)). Checked on every run, so it must be valid even for other engines' reviews. |

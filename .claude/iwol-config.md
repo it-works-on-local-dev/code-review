@@ -29,7 +29,7 @@ Always untracked here. Never stage them: none.
 - **Reviewer:** the shared review workflow, called from `.github/workflows/review.yml`, posting as `iwol-reviewer[bot]` (GraphQL login `iwol-reviewer`).
 - **Default reviewer:** `claude`
 - **Claude defaults:** `opus` at `xhigh` on `sub`
-- **Codex defaults:** `gpt-6.1-sol` at `xhigh` on `api`
+- **Codex defaults:** `gpt-6.2-sol` at `xhigh` on `api`
 - **Antigravity defaults:** `gemini-4-neon` at `xhigh` on `api`
 - **Secrets passed:** `CLAUDE_CODE_OAUTH_TOKEN`, `OPENAI_API_KEY` and `GEMINI_API_KEY`
 - **Approve:** yes
