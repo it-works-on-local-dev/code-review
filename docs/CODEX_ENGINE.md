@@ -4,23 +4,31 @@ The Codex engine reviews the same way Claude does, as far as you can see: it run
 
 ## Codex models and efforts
 
-Codex takes these models, and the workflow accepts any `gpt-` slug:
+The pinned Codex CLI's catalogue lists these models, in its own order, with the efforts each one takes of those the workflow accepts. The workflow accepts any `gpt-` slug:
 
-| Model | Note |
-| --- | --- |
-| `gpt-6.2-sol` | The default, and the newest Sol model in Codex's catalogue at the time of writing. |
-| `gpt-6.1-sol` | |
-| `gpt-6-astra` | |
-| `gpt-6-sol` | |
-| `gpt-6-luna` | |
-| `gpt-5.6-sol` | |
-| `gpt-5.6-terra` | |
-| `gpt-5.6-luna` | |
-| `gpt-5.5` | |
+<!-- .github/workflows/bump-codex.yml rewrites everything between the two markers below. If you change default-codex-model by hand, move the "The default" note to its row. -->
+<!-- codex-models:start -->
 
-Codex has no alias layer like Claude's `opus`, so `default-codex-model` is a concrete slug, and moving to a newer model is a change you make by hand. The Codex CLI itself is pinned by version inside the workflow. A weekly workflow in this repository, [`.github/workflows/bump-codex.yml`](../.github/workflows/bump-codex.yml), opens a PR titled `fix(deps): bump the Codex CLI from X to Y` when npm has a newer release, so a merged bump cuts a patch release, and adds a line to the PR body when the catalogue's top-priority model differs from the default.
+| Model | Efforts | Note |
+| --- | --- | --- |
+| `gpt-6.3-astra` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` | |
+| `gpt-6.2-sol` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` | The default |
+| `gpt-6.2-astra` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` | |
+| `gpt-6.1-terra` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` | |
+| `gpt-6.1-sol` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` | |
+| `gpt-6-astra` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` | |
+| `gpt-6-sol` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` | |
+| `gpt-6-luna` | `low`, `medium`, `high`, `xhigh`, `max` | |
+| `gpt-5.6-sol` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` | |
+| `gpt-5.6-terra` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` | |
+| `gpt-5.6-luna` | `low`, `medium`, `high`, `xhigh`, `max` | |
+| `gpt-5.5` | `low`, `medium`, `high`, `xhigh` | |
 
-Codex's efforts are `low`, `medium`, `high`, `xhigh`, `max` and `ultra`. `ultra` is Codex-only: on a Claude review it fails the request.
+<!-- codex-models:end -->
+
+Codex has no alias layer like Claude's `opus`, so `default-codex-model` is a concrete slug, and moving to a newer model is a change you make by hand. The Codex CLI itself is pinned by version inside the workflow. A weekly workflow in this repository, [`.github/workflows/bump-codex.yml`](../.github/workflows/bump-codex.yml), opens a PR titled `fix(deps): bump the Codex CLI from X to Y` when npm has a newer release, so a merged bump cuts a patch release, and adds a line to the PR body when the catalogue's top-priority model differs from the default. The same PR regenerates the table above from the catalogue of the version it pins; if it can't, it leaves the table alone and says so in the PR body.
+
+The workflow accepts the efforts `low`, `medium`, `high`, `xhigh`, `max` and `ultra` for Codex, but not every model takes `max` or `ultra`: the table shows which do. The workflow doesn't check the pair before the review starts. `ultra` is Codex-only: on a Claude review it fails the request.
 
 ## Codex credentials
 
