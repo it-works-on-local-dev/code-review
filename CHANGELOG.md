@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.2.2](https://github.com/it-works-on-local-dev/code-review/compare/v2.2.1...v2.2.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** bump the Codex CLI from 0.177.4 to 0.179.0 ([#68](https://github.com/it-works-on-local-dev/code-review/issues/68)) ([5b83c80](https://github.com/it-works-on-local-dev/code-review/commit/5b83c808bc2cc6506e75ed24936faa282e1a6ac6))
+* **deps:** bump the Codex CLI to 0.180.0 and default to gpt-6.2-sol ([#71](https://github.com/it-works-on-local-dev/code-review/issues/71)) ([331cabb](https://github.com/it-works-on-local-dev/code-review/commit/331cabb290f79661ad933b56acc01959898be91f))
+* **deps:** bump the github-actions group with 2 updates ([#67](https://github.com/it-works-on-local-dev/code-review/issues/67)) ([09e31ba](https://github.com/it-works-on-local-dev/code-review/commit/09e31ba08cc59b318449394973d9721f9d8f2ce7))
+* **deps:** bump the github-actions group with 2 updates ([#70](https://github.com/it-works-on-local-dev/code-review/issues/70)) ([508b0a7](https://github.com/it-works-on-local-dev/code-review/commit/508b0a7000e00a27d8ac2bca10b8e8b7dc6c4e70))
+* pin the Claude reviewer's permission mode and setting sources ([#73](https://github.com/it-works-on-local-dev/code-review/issues/73)) ([9bd5d6b](https://github.com/it-works-on-local-dev/code-review/commit/9bd5d6b0fb013baab215f3b3509ff1f8c62903eb))
+
 ## [2.2.1](https://github.com/it-works-on-local-dev/code-review/compare/v2.2.0...v2.2.1) (2026-12-17)
 
 
